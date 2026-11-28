@@ -47,6 +47,11 @@ app.use(require('./routes/hunt'));
 app.use(require('./routes/traffic'));
 app.use('/api', express.json({ limit: '50kb' }), require('./routes/public'));
 
+// Short, shareable link for promoting gift cards: batterupbakerymaine.com/giftcards
+app.get(['/giftcards', '/gift-cards', '/gifts'], (req, res) => {
+  const q = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '?utm_source=giftcard-link';
+  res.redirect(302, '/' + q + '#gift-cards');
+});
 app.get('/healthz', (req, res) => res.send('ok'));
 // Pages, CSS and JS are re-checked on every visit so updates show right away; images cache for an hour.
 app.use(express.static(path.join(__dirname, 'public'), {
