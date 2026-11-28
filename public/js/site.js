@@ -59,6 +59,11 @@
       if (p) el.innerHTML = money(p.price_cents) + (m.tax_rate ? ' <small style="font-size:.5em;font-weight:600">+ tax</small>' : '');
     });
     document.querySelectorAll('[data-ship-price]').forEach((el) => (el.textContent = money(m.ship_cents || 0)));
+    // Gift card amounts = pack price + sales tax, read live from the dashboard prices.
+    document.querySelectorAll('[data-gift]').forEach((el) => {
+      const p = m.products[el.dataset.gift];
+      if (p) el.textContent = money(Math.round(p.price_cents * (1 + (m.tax_rate || 0) / 100)));
+    });
     document.querySelectorAll('[data-gf-price]').forEach((el) => (el.textContent = (m.gf_addon_cents / 100).toFixed(2)));
     document.querySelectorAll('[data-flavor-count]').forEach((el) => (el.textContent = m.flavors.length));
 

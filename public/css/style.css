@@ -312,3 +312,12 @@ section:not(.band) h1, section:not(.band) h2, section:not(.band) h3 {
 .fresh-line { display: inline-block; margin: .2rem 0 .9rem; padding: .35em .95em; background: var(--plum); color: #fff; border-radius: 999px; font-weight: 700; letter-spacing: .02em; text-shadow: none !important; }
 /* Must-meet-the-driver note on the order page */
 .notice-box { margin: .6rem 0 0; padding: .7rem .9rem; border-radius: 12px; background: #fff4e5; border: 1px solid #f1c98a; color: #5a3a00; font-size: .92rem; text-shadow: none; }
+
+/* eGift cards */
+.gift-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.gift { background: linear-gradient(135deg, var(--plum) 0%, #33043a 100%); color: #fff; border-radius: 18px; padding: 1.3rem 1.2rem; display: flex; flex-direction: column; gap: .15rem; box-shadow: 0 10px 24px rgba(51,4,58,.18); position: relative; overflow: hidden; text-shadow: none; }
+.gift::after { content: ""; position: absolute; right: -24px; top: -24px; width: 90px; height: 90px; border-radius: 50%; background: #d8e7a6; opacity: .25; }
+.gift .gift-amt { font-family: var(--serif); font-size: 2rem; font-weight: 700; color: #d8e7a6; }
+.gift b { font-size: 1.02rem; } .gift small { opacity: .8; }
+@media (max-width: 760px) { .gift-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .gift .gift-amt { font-size: 1.6rem; } }
+#gift-cards .btn { text-shadow: none !important; }
