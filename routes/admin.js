@@ -37,7 +37,7 @@ router.get(['/admin', '/admin/'], requireAdmin, (req, res) => res.sendFile(path.
 router.use('/api/admin', requireAdmin, express.json({ limit: '200kb' }));
 
 router.get('/api/admin/overview', (req, res) => {
-  res.json({ cycle: currentCycle(), settings: getSettings(), features: { wholesale: process.env.WHOLESALE_ENABLED === '1', playground: process.env.PLAYGROUND === '1' } });
+  res.json({ cycle: currentCycle(), settings: getSettings(), texts: require('../lib/sitetext').TEXTS, features: { wholesale: process.env.WHOLESALE_ENABLED === '1', playground: process.env.PLAYGROUND === '1' } });
 });
 
 // Orders
@@ -177,6 +177,9 @@ router.put('/api/admin/settings', (req, res) => {
     setSetting(k, cents);
   }
   if (b.orders_open !== undefined) setSetting('orders_open', b.orders_open ? '1' : '0');
+  for (const t of require('../lib/sitetext').TEXTS) {
+    if (b[t.key] !== undefined) setSetting(t.key, clean(b[t.key], t.max));
+  }
   if (b.tax_rate !== undefined) {
     const r = Number(b.tax_rate);
     if (!Number.isFinite(r) || r < 0 || r >= 20) return res.status(400).json({ error: 'Check the sales tax percent' });

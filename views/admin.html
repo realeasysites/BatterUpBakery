@@ -302,6 +302,12 @@
         <p class="muted">Leave blank to show this week's order cutoff.</p>
       </div>
     </div>
+    <div class="card settings" id="txt-card">
+      <h3>Website wording</h3>
+      <p class="muted">Change the main sayings on your home page. Leave a box empty to use the original wording. Changes show as soon as you save.</p>
+      <div id="txt-fields"></div>
+      <div class="bar" style="margin-top:.6rem"><button class="btn small" id="txt-save">Save wording</button> <a class="pill" href="/" target="_blank" style="text-decoration:none;color:inherit">View home page</a></div>
+    </div>
     <div class="card settings" id="pub-card">
       <h3>Who can see the website</h3>
       <label class="check" style="margin:.4rem 0"><input type="checkbox" id="s-public"> <b>Website is public</b></label>
@@ -566,15 +572,22 @@
     await api('/settings', { method: 'PUT', body: { site_public: $('s-public').checked } });
     pubText(); flash($('s-public').checked ? 'Website is public' : 'Website is private');
   });
+  let siteTexts = [];
   async function loadSettings() {
     loadSquare(); loadEmail();
-    const { settings } = await api('/overview');
+    const { settings, texts } = await api('/overview');
+    siteTexts = texts || [];
+    $('txt-fields').innerHTML = siteTexts.map((t) => `<label for="${t.key}">${esc(t.label)}</label>${t.max > 130 ? `<textarea id="${t.key}" rows="3" maxlength="${t.max}" placeholder="${esc(t.def)}">${esc(settings[t.key] || t.def)}</textarea>` : `<input id="${t.key}" maxlength="${t.max}" placeholder="${esc(t.def)}" value="${esc(settings[t.key] || t.def)}">`}`).join('');
     for (const [id, k] of Object.entries(priceFields)) $(id).value = (Number(settings[k]) / 100).toFixed(2);
     $('p-tax').value = settings.tax_rate || '0';
     $('s-open').checked = settings.orders_open !== '0';
     $('s-public').checked = settings.site_public === '1'; pubText();
     $('s-ann').value = settings.announcement || '';
   }
+  $('txt-save').addEventListener('click', async () => {
+    const body = {}; siteTexts.forEach((t) => { body[t.key] = $(t.key).value; });
+    try { await api('/settings', { method: 'PUT', body }); flash('Wording saved'); } catch (e) { alert(e.message); }
+  });
   $('save-settings').addEventListener('click', async () => {
     $('set-err').hidden = true; $('set-ok').hidden = true;
     const body = { orders_open: $('s-open').checked, announcement: $('s-ann').value, tax_rate: $('p-tax').value.replace(/[%\s]/g, '') };

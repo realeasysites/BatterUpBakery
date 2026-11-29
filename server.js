@@ -52,6 +52,14 @@ app.get(['/giftcards', '/gift-cards', '/gifts'], (req, res) => {
   const q = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '?utm_source=giftcard-link';
   res.redirect(302, '/' + q + '#gift-cards');
 });
+// Home page with the owner's editable wording swapped in.
+const fs = require('fs');
+const sitetext = require('./lib/sitetext');
+const HOME = path.join(__dirname, 'public', 'index.html');
+app.get(['/', '/index.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('html').send(sitetext.apply(fs.readFileSync(HOME, 'utf8'), require('./db').getSettings()));
+});
 app.get('/healthz', (req, res) => res.send('ok'));
 // Pages, CSS and JS are re-checked on every visit so updates show right away; images cache for an hour.
 app.use(express.static(path.join(__dirname, 'public'), {
