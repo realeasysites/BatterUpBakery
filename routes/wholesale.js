@@ -224,7 +224,7 @@ th{background:#f3e9f4;color:#33043a;text-align:left;padding:8px;font-size:13px}t
 <body><div class="inv">${withPrintButton ? '<p class="noprint"><button class="btn" onclick="print()">Print or save as PDF</button></p>' : ''}
 <div class="top"><div><h1>Invoice #${inv.number}</h1><div class="muted">${dt}</div></div><img src="${site}/img/logo.jpg" alt="Batter Up Bakery"></div>
 <div style="display:flex;justify-content:space-between;gap:24px;margin-top:16px">
-<div><div class="muted">FROM</div><b>Batter Up Bakery</b><br>1160 Lewiston Road, Litchfield, ME<br>(207) 588-7628<br>batterupbakerymaine@outlook.com</div>
+<div><div class="muted">FROM</div><b>Batter Up Bakery</b><br>1160 Lewiston Road, Litchfield, ME<br>batterupbakerymaine@outlook.com</div>
 <div style="text-align:right"><div class="muted">BILL TO</div><b>${esc(inv.customer)}</b>${inv.address ? '<br>' + esc(inv.address) : ''}${inv.town && !(inv.address || '').includes(inv.town) ? '<br>' + esc(inv.town) : ''}${inv.email ? '<br>' + esc(inv.email) : ''}</div></div>
 <table><thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="tot">Total ${money(inv.total_cents)}</div>

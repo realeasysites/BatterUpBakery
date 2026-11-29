@@ -289,7 +289,7 @@
     flavorsById = new Map(m.flavors.map((f) => [f.id, f]));
     if (!m.orders_open) {
       const c = $('closed');
-      c.innerHTML = 'Online ordering is paused right now. Please <a href="https://m.me/100064381800560" target="_blank" rel="noopener">message us on Facebook</a> or call <a href="tel:+12075887628">(207) 588-7628</a>.';
+      c.innerHTML = 'Online ordering is paused right now. Please <a href="https://m.me/100064381800560" target="_blank" rel="noopener">message us on Facebook</a> or email <a href="mailto:batterupbakerymaine@outlook.com">batterupbakerymaine@outlook.com</a>.';
       c.hidden = false;
     }
     if (urlPack && m.products[urlPack]) document.querySelector(`[data-pack="${urlPack}"]`).click();

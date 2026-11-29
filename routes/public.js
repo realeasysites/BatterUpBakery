@@ -67,9 +67,9 @@ router.post('/orders', async (req, res) => {
   try {
     const b = req.body || {};
     if (b.website) return res.json({ ok: true, code: 'BUB-THANKS' }); // honeypot field: bots fill it, people don't
-    if (rateLimited(req.ip)) throw new OrderError('Too many orders from this connection. Please call or message us.');
+    if (rateLimited(req.ip)) throw new OrderError('Too many orders from this connection. Please message us on Facebook.');
     const s = getSettings();
-    if (s.orders_open === '0') throw new OrderError('Online ordering is paused right now. Please message us on Facebook or call (207) 588-7628.');
+    if (s.orders_open === '0') throw new OrderError('Online ordering is paused right now. Please message us on Facebook or email batterupbakerymaine@outlook.com.');
 
     const name = clean(b.name, 80);
     const phone = clean(b.phone, 30);
@@ -149,7 +149,7 @@ router.post('/orders', async (req, res) => {
   } catch (e) {
     if (e instanceof OrderError) return res.status(400).json({ error: e.message });
     console.error('order failed', e);
-    res.status(500).json({ error: 'Something went wrong. Please call or message us to order.' });
+    res.status(500).json({ error: 'Something went wrong. Please message us on Facebook to order.' });
   }
 });
 

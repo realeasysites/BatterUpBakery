@@ -64,7 +64,7 @@ app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', '4
 app.use((err, req, res, next) => {
   console.error('request failed', req.method, req.originalUrl, err);
   if (res.headersSent) return next(err);
-  res.status(500).json({ error: 'Something went wrong. Please try again or call (207) 588-7628.' });
+  res.status(500).json({ error: 'Something went wrong. Please try again or message us on Facebook.' });
 });
 process.on('unhandledRejection', (e) => console.error('unhandled error', e));
 
