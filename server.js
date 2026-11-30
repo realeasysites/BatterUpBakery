@@ -45,6 +45,7 @@ app.use((req, res, next) => {
 
 app.use(require('./routes/hunt'));
 app.use(require('./routes/traffic'));
+app.use(require('./routes/sales'));
 app.use('/api', express.json({ limit: '50kb' }), require('./routes/public'));
 
 // Short, shareable link for promoting gift cards: batterupbakerymaine.com/giftcards
