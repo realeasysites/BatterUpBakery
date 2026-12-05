@@ -7,6 +7,7 @@ const { passwordOk, setSession, clearSession, requireAdmin, isAuthed } = require
 const { currentCycle } = require('../lib/schedule');
 const { clean } = require('../lib/orders');
 const square = require('../lib/square');
+const payments = require('../lib/payments');
 
 const router = express.Router();
 const VIEWS = path.join(__dirname, '..', 'views');
@@ -42,12 +43,10 @@ router.get('/api/admin/overview', (req, res) => {
 
 // Orders
 router.get('/api/admin/orders', async (req, res) => {
-  // Refresh "paid" for recent card orders that haven't shown as paid yet.
-  if (square.enabled()) {
-    const pending = db.prepare("SELECT code, square_order_id FROM orders WHERE pay_method = 'card' AND paid = 0 AND square_order_id IS NOT NULL AND created_at >= datetime('now', '-14 days') LIMIT 25").all();
-    await Promise.allSettled(pending.map(async (o) => {
-      try { if (await square.isPaid(o.square_order_id)) db.prepare('UPDATE orders SET paid = 1 WHERE code = ?').run(o.code); } catch (e) { /* try again next load */ }
-    }));
+  // Refresh "paid" for recent card orders that haven't shown as paid yet (and send their emails).
+  if (square.configured()) {
+    const pending = db.prepare("SELECT code FROM orders WHERE pay_method = 'card' AND paid = 0 AND square_order_id IS NOT NULL AND created_at >= datetime('now', '-14 days') LIMIT 25").all();
+    await Promise.allSettled(pending.map((o) => payments.check(o.code)));
   }
   const { from, to, status } = req.query;
   let sql = 'SELECT * FROM orders WHERE 1=1';
@@ -63,6 +62,7 @@ const STATUSES = ['new', 'confirmed', 'ready', 'done', 'cancelled'];
 router.patch('/api/admin/orders/:id', (req, res) => {
   if (req.body && req.body.paid !== undefined) {
     db.prepare('UPDATE orders SET paid = ? WHERE id = ?').run(req.body.paid ? 1 : 0, Number(req.params.id));
+    if (req.body.paid) { const r = db.prepare('SELECT code FROM orders WHERE id = ?').get(Number(req.params.id)); if (r) payments.emailOnce(r.code); }
     if (req.body.status === undefined) return res.json({ ok: true });
   }
   const status = req.body && req.body.status;

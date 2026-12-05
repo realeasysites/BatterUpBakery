@@ -54,6 +54,7 @@
   <div class="wrap order-layout" id="order-app">
     <div>
       <div class="err" id="closed" hidden></div>
+      <div class="notice-box" id="unpaid" hidden style="margin:0 0 1rem;font-size:1rem"></div>
 
       <div class="panel" id="step-items">
         <h2>1. What would you like?</h2>
@@ -138,10 +139,11 @@
   <div class="wrap" id="order-done" hidden>
     <div class="panel done-card">
       <img src="/img/logo.jpg" alt="" width="120" height="120" style="margin:0 auto 1rem;border-radius:50%">
-      <h2>Thank you! Your order is in.</h2>
+      <h2 id="done-title">Thank you! Your order is in.</h2>
       <p>Your order number is</p>
       <p class="code" id="done-code"></p>
       <p class="lede" style="margin:1rem auto" id="done-line"></p>
+      <p id="done-pay" hidden style="margin:0 0 1.2rem"><a class="btn" id="done-pay-btn" href="#">Finish paying</a></p>
       <p class="muted">We'll reach out to confirm. Questions? <a href="https://m.me/100064381800560" target="_blank" rel="noopener">message us on Facebook</a> or email <a href="mailto:batterupbakerymaine@outlook.com">batterupbakerymaine@outlook.com</a>.</p>
       <a class="btn ghost" href="/">Back to home</a>
     </div>

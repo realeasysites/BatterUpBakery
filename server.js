@@ -78,6 +78,7 @@ app.use((err, req, res, next) => {
 process.on('unhandledRejection', (e) => console.error('unhandled error', e));
 
 const PORT = process.env.PORT || 3000;
+require('./lib/payments').start(); // checks Square for card orders every 2 minutes
 app.listen(PORT, () => {
   console.log(`Batter Up Bakery site on port ${PORT}`);
   if (!process.env.ADMIN_PASSWORD) console.log('ADMIN_PASSWORD not set: dashboard login is disabled');

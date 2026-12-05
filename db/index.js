@@ -96,6 +96,14 @@ const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.nam
 for (const [col, type] of [['pay_method', "TEXT NOT NULL DEFAULT 'later'"], ['square_order_id', 'TEXT'], ['pay_url', 'TEXT'], ['paid', 'INTEGER NOT NULL DEFAULT 0']]) {
   if (!orderCols.includes(col)) db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
 }
+// Dec 5: card orders are only emailed (and shown as real orders) once Square says they're paid.
+// Orders from before this change were already emailed, so mark them done.
+for (const [col, type] of [['fulfillment_label', 'TEXT'], ['emailed', 'INTEGER NOT NULL DEFAULT 0'], ['reminded', 'INTEGER NOT NULL DEFAULT 0']]) {
+  if (!orderCols.includes(col)) {
+    db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
+    if (col !== 'fulfillment_label') db.exec(`UPDATE orders SET ${col} = 1`);
+  }
+}
 
 // Route shops that serve cheesecake by the slice instead of minis (Loreen, Nov 22).
 if (!db.prepare('PRAGMA table_info(stops)').all().some((c) => c.name === 'slices')) {

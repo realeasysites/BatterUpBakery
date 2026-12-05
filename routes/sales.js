@@ -24,7 +24,7 @@ router.get('/api/admin/sales', requireAdmin, (req, res) => {
   const period = ['week', 'month', 'quarter', 'year', 'custom'].includes(req.query.period) ? req.query.period : 'month';
   const date = isoDate(req.query.date) ? req.query.date : todayMaine();
   const [from, to] = range(period, date, req.query.from, req.query.to);
-  const rows = db.prepare("SELECT * FROM orders WHERE status != 'cancelled' AND created_at >= datetime(?, '-1 day') AND created_at < datetime(?, '+2 day')").all(from, to)
+  const rows = db.prepare("SELECT * FROM orders WHERE status != 'cancelled' AND NOT (pay_method = 'card' AND paid = 0) AND created_at >= datetime(?, '-1 day') AND created_at < datetime(?, '+2 day')").all(from, to)
     .filter((o) => { const day = maineDay(o.created_at); return day >= from && day <= to; });
   const web = { orders: rows.length, sales_cents: 0, tax_cents: 0, shipping_cents: 0, total_cents: 0, paid_cents: 0, unpaid_cents: 0, wholes: 0, packs: 0, no_tax_orders: 0, by: {} };
   for (const o of rows) {

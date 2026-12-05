@@ -114,7 +114,7 @@
     <span class="muted" id="cycle-note"></span>
   </div>
 
-  <section data-panel="orders" style="padding:0"><div id="orders"></div></section>
+  <section data-panel="orders" style="padding:0"><div id="orders"></div><div id="unfinished"></div></section>
   <section data-panel="sheet" style="padding:0" hidden><button class="btn small no-print" onclick="print()">Print</button><div class="sheet" id="sheet"></div></section>
 
   <section data-panel="wholesale" style="padding:0" hidden>
@@ -402,10 +402,14 @@
     const [from, to] = $('range').value.split('|');
     const st = $('status-filter').value;
     const data = await api(`/orders?from=${from}&to=${to}&status=${st === 'open' ? 'all' : st}`);
-    orders = st === 'open' ? data.orders.filter((o) => o.status !== 'done' && o.status !== 'cancelled') : data.orders;
+    // Card orders that were never paid aren't real orders yet: keep them out of the list and bake sheet.
+    const notPaidCard = (o) => o.pay_method === 'card' && !o.paid;
+    unfinished = data.orders.filter((o) => notPaidCard(o) && o.status !== 'cancelled');
+    const real = data.orders.filter((o) => !notPaidCard(o));
+    orders = st === 'open' ? real.filter((o) => o.status !== 'done' && o.status !== 'cancelled') : real;
     wsForSheet = wsOn ? (await api(`/wholesale/invoices?from=${from}&to=${to}`)).invoices : [];
-    renderOrders(); renderSheet();
-    const newN = data.orders.filter((o) => o.status === 'new').length;
+    renderOrders(); renderUnfinished(); renderSheet();
+    const newN = orders.filter((o) => o.status === 'new').length;
     $('new-count').textContent = newN; $('new-count').hidden = !newN;
   }
   function where(o) {
@@ -443,6 +447,30 @@
     document.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
       const o = orders.find((x) => x.id === Number(b.dataset.del));
       if (!confirm(`Delete order ${o.code} from ${o.name}? This can't be undone.`)) return;
+      await api('/orders/' + o.id, { method: 'DELETE' }); loadOrders();
+    }));
+  }
+
+  let unfinished = [];
+  function renderUnfinished() {
+    const box = $('unfinished');
+    if (!unfinished.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<details class="card" style="margin-top:1rem"><summary style="cursor:pointer"><b>Started but didn't finish paying (${unfinished.length})</b>
+      <div class="meta" style="margin-top:.3rem">These people got to Square's payment page and left before paying, so these are <b>not orders yet</b> and aren't on your bake sheet. You didn't get an email for them. They get one automatic "Finish paying" email. If they pay later, it moves up to your orders and you get the usual email.</div></summary>
+      ${unfinished.map((o) => `<div style="border-top:1px solid var(--line);padding:.8rem 0">
+        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap"><div><span class="code">${esc(o.code)}</span> <b>${esc(o.name)}</b> · ${money(o.total_cents)}
+          <div class="meta"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.email ? ` · ${esc(o.email)}` : ''} · started ${esc(new Date(o.created_at.replace(' ', 'T') + 'Z').toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div>
+          <div class="meta">${o.items.filter((i) => i.type !== 'tax' && i.type !== 'shipping').map((i) => `${i.qty} × ${esc(i.label)}: ${esc(i.detail)}`).join('<br>')}</div></div></div>
+        <div class="actions">
+          ${o.pay_url ? `<button class="pill" data-copylink="${esc(o.pay_url)}">Copy pay link</button> <a class="pill" href="sms:${esc(o.phone)}?&body=${encodeURIComponent('Hi ' + o.name + '! This is Loreen at Batter Up. Here is the link to finish paying for your cheesecake order: ' + o.pay_url)}">Text them the pay link</a>` : ''}
+          <button class="pill" data-paid="${o.id}" data-v="1">They paid another way</button>
+          <button class="del" data-del2="${o.id}">Delete</button>
+        </div></div>`).join('')}</details>`;
+    box.querySelectorAll('[data-copylink]').forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copylink); flash('Pay link copied'); } catch (e) { prompt('Copy this link:', b.dataset.copylink); } }));
+    box.querySelectorAll('[data-paid]').forEach((b) => b.addEventListener('click', async () => { await api('/orders/' + b.dataset.paid, { method: 'PATCH', body: { paid: true } }); flash('Moved to your orders'); loadOrders(); }));
+    box.querySelectorAll('[data-del2]').forEach((b) => b.addEventListener('click', async () => {
+      const o = unfinished.find((x) => x.id === Number(b.dataset.del2));
+      if (!confirm(`Delete unfinished order ${o.code} from ${o.name}?`)) return;
       await api('/orders/' + o.id, { method: 'DELETE' }); loadOrders();
     }));
   }

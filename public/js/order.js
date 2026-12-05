@@ -258,7 +258,10 @@
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || 'Something went wrong.');
       state.cart = []; save();
-      if (data.pay_url) { window.location.href = data.pay_url; return; }   // off to Square's checkout
+      if (data.pay_url) {   // off to Square's checkout; remember it so they can come back and finish
+        try { localStorage.setItem('bub-pending', JSON.stringify({ code: data.code, pay_url: data.pay_url, at: Date.now() })); } catch (e) {}
+        window.location.href = data.pay_url; return;
+      }
       $('order-app').hidden = true;
       $('done-code').textContent = data.code;
       $('done-line').textContent = `${data.fulfillment_label}. Total ${money(data.total_cents)}${state.way === 'ship' ? ' including shipping' : ''}.${data.pay_error ? ' ' + data.pay_error : ''}`;
@@ -271,16 +274,40 @@
   });
 
   // Back from Square's checkout: confirm the payment went through.
+  const pending = () => { try { return JSON.parse(localStorage.getItem('bub-pending') || 'null'); } catch (e) { return null; } };
+  const clearPending = () => { try { localStorage.removeItem('bub-pending'); } catch (e) {} };
+  async function payStatus(code) {
+    try { return await (await fetch('/api/orders/' + encodeURIComponent(code) + '/paid')).json(); } catch (e) { return {}; }
+  }
   async function showPaidReturn(code) {
     $('order-app').hidden = true; $('order-done').hidden = false;
     $('done-code').textContent = code;
     $('done-line').textContent = 'Checking your payment…';
-    let paid = false;
-    for (let i = 0; i < 4 && !paid; i++) {
-      try { paid = (await (await fetch('/api/orders/' + encodeURIComponent(code) + '/paid')).json()).paid; } catch (e) {}
-      if (!paid) await new Promise((r) => setTimeout(r, 1500));
+    let st = {};
+    for (let i = 0; i < 6 && !st.paid; i++) {
+      st = await payStatus(code);
+      if (!st.paid) await new Promise((r) => setTimeout(r, 2000));
     }
-    $('done-line').textContent = paid ? 'Payment received. Thank you! We\'ll see you soon.' : "We got your order. If your payment didn't finish, no worries, you can pay at pickup.";
+    if (st.paid) {
+      clearPending();
+      $('done-line').textContent = 'Payment received. Thank you! A confirmation email is on its way.';
+    } else {
+      $('done-title').textContent = 'Almost done!';
+      $('done-line').textContent = "Your payment hasn't come through yet, so your order isn't in. Tap below to finish paying.";
+      const url = st.pay_url || (pending() || {}).pay_url;
+      if (url) { $('done-pay-btn').href = url; $('done-pay').hidden = false; }
+    }
+  }
+  // Came back to the order page after backing out of Square? Offer to finish that order.
+  async function checkUnpaid() {
+    const p = pending();
+    if (!p || Date.now() - p.at > 3 * 24 * 3600 * 1000) { clearPending(); return; }
+    const st = await payStatus(p.code);
+    if (st.paid || !st.pay_url) { clearPending(); return; }
+    const box = $('unpaid');
+    box.innerHTML = `<b>You have an order that isn't paid yet</b> (${esc(p.code)}). <a class="btn small" href="${esc(st.pay_url)}" style="margin:.5rem .4rem 0 0">Finish paying</a> <button type="button" class="pill" id="unpaid-new" style="margin-top:.5rem">Start a new order instead</button>`;
+    box.hidden = false;
+    $('unpaid-new').addEventListener('click', () => { clearPending(); box.hidden = true; });
   }
 
   // ---------- boot ----------
@@ -298,6 +325,6 @@
     renderCart();
     updatePayUI();
     const paidCode = new URLSearchParams(location.search).get('paid');
-    if (paidCode) showPaidReturn(paidCode);
+    if (paidCode) showPaidReturn(paidCode); else checkUnpaid();
   }).catch(() => showErr('Couldn\'t load the menu. Please refresh the page.'));
 })();

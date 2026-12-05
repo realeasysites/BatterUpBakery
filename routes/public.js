@@ -4,6 +4,7 @@ const { db, getSettings } = require('../db');
 const { currentCycle } = require('../lib/schedule');
 const { productsWithPrices, priceItems, OrderError, clean, newCode, taxOn, taxRate } = require('../lib/orders');
 const { sendOrderEmails } = require('../lib/mailer');
+const payments = require('../lib/payments');
 const square = require('../lib/square');
 const { classify: classifySource } = require('./traffic');
 
@@ -124,9 +125,9 @@ router.post('/orders', async (req, res) => {
     const code = newCode();
     const host = (req.get('host') || '').replace(/^www\./, '').split(':')[0];
     const source = b.visit && typeof b.visit === 'object' ? classifySource(b.visit, host) : 'Direct / typed in';
-    db.prepare(`INSERT INTO orders (code, name, phone, email, fulfillment, fulfill_date, stop_id, stop_label, ship_address, items_json, total_cents, notes, pay_method, source)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(code, name, phone, email || null, fulfillment, fulfill_date, stop_id, stop_label, ship_address, JSON.stringify(items), total_cents, notes || null, payCard ? 'card' : 'later', source);
+    db.prepare(`INSERT INTO orders (code, name, phone, email, fulfillment, fulfill_date, stop_id, stop_label, ship_address, items_json, total_cents, notes, pay_method, source, fulfillment_label)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(code, name, phone, email || null, fulfillment, fulfill_date, stop_id, stop_label, ship_address, JSON.stringify(items), total_cents, notes || null, payCard ? 'card' : 'later', source, fulfillment_label);
 
     recordOrder(req.ip);
     const order = { code, name, phone, email, notes, fulfillment, fulfillment_label, items, total_cents, pay_method: payCard ? 'card' : 'later' };
@@ -144,7 +145,12 @@ router.post('/orders', async (req, res) => {
         pay_error = "Your order is in, but online payment isn't working right now. You can pay at pickup or delivery.";
       }
     }
-    sendOrderEmails(order); // don't make the customer wait on email
+    // Card orders: nothing is emailed until Square says it's paid (lib/payments.js does that).
+    // Pay-later orders (or if Square failed) are real right away.
+    if (!pay_url) {
+      db.prepare('UPDATE orders SET emailed = 1 WHERE code = ?').run(code);
+      sendOrderEmails(order); // don't make the customer wait on email
+    }
     res.json({ ok: true, code, total_cents, fulfillment_label, pay_url, pay_error });
   } catch (e) {
     if (e instanceof OrderError) return res.status(400).json({ error: e.message });
@@ -156,13 +162,11 @@ router.post('/orders', async (req, res) => {
 // After paying on Square, the customer comes back here; we ask Square whether it went through.
 router.get('/orders/:code/paid', async (req, res) => {
   try {
-    const o = db.prepare('SELECT code, paid, square_order_id FROM orders WHERE code = ?').get(String(req.params.code).toUpperCase());
+    const code = String(req.params.code).toUpperCase();
+    const o = db.prepare('SELECT code, paid, pay_url, pay_method FROM orders WHERE code = ?').get(code);
     if (!o) return res.status(404).json({ error: 'Order not found' });
-    if (!o.paid && o.square_order_id && square.enabled()) {
-      try { if (await square.isPaid(o.square_order_id)) { db.prepare('UPDATE orders SET paid = 1 WHERE code = ?').run(o.code); o.paid = 1; } }
-      catch (e) { console.error(`order ${o.code}: payment check failed: ${e.message}`); }
-    }
-    res.json({ code: o.code, paid: !!o.paid });
+    const paid = o.paid ? true : await payments.check(code);
+    res.json({ code: o.code, paid, pay_url: !paid && o.pay_method === 'card' ? o.pay_url : null });
   } catch (e) {
     console.error('payment status check failed', e);
     res.status(500).json({ error: 'Could not check payment' });

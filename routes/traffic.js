@@ -85,7 +85,7 @@ router.get('/api/admin/traffic', requireAdmin, (req, res) => {
   const all = (sql, ...a) => db.prepare(sql).all(...a);
   const visitors = one('SELECT COUNT(DISTINCT day || visitor) n FROM sa_views WHERE day >= ?', from).n;
   const views = one('SELECT COUNT(*) n FROM sa_views WHERE day >= ?', from).n;
-  const orderRows = all("SELECT source, total_cents FROM orders WHERE date(created_at, '-5 hours') >= ? AND status != 'cancelled'", from);
+  const orderRows = all("SELECT source, total_cents FROM orders WHERE date(created_at, '-5 hours') >= ? AND status != 'cancelled' AND NOT (pay_method = 'card' AND paid = 0)", from);
   const sources = {};
   const S = (k) => (sources[k] = sources[k] || { visitors: 0, orders: 0, revenue_cents: 0, taps: 0 });
   for (const r of all('SELECT source, COUNT(DISTINCT day || visitor) n FROM sa_views WHERE day >= ? AND landing = 1 GROUP BY source', from)) S(r.source).visitors = r.n;

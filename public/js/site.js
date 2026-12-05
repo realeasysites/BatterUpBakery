@@ -92,13 +92,27 @@
       const withPhoto = m.flavors.filter((f) => f.photo);
       const rest = m.flavors.filter((f) => !f.photo);
       board.innerHTML =
-        (withPhoto.length ? `<div class="flavor-photos${withPhoto.length > 8 ? ' collapsed' : ''}">${withPhoto.map((f) => `<figure class="fcard"><img src="${esc(f.photo)}" alt="${esc(f.name)} mini cheesecakes" loading="lazy"><figcaption>${esc(f.name)}${tags(f)}</figcaption></figure>`).join('')}</div>` +
+        (withPhoto.length ? `<div class="flavor-photos${withPhoto.length > 8 ? ' collapsed' : ''}">${withPhoto.map((f) => `<figure class="fcard"><img src="${esc(f.photo)}" alt="${esc(f.name)} mini cheesecakes" loading="lazy" width="900" height="1169"><figcaption>${esc(f.name)}${tags(f)}</figcaption></figure>`).join('')}</div>` +
           (withPhoto.length > 8 ? `<p class="center show-all-wrap"><button type="button" class="btn ghost show-all">See all ${withPhoto.length} flavor photos</button></p>` : '') : '') +
         (rest.length ? `${withPhoto.length ? '<h3 class="more-flavors">More flavors</h3>' : ''}<div class="chips">${rest.map((f) => `<span class="chip">${esc(f.name)}${tags(f)}</span>`).join('')}</div>` : '');
       const all = board.querySelector('.show-all');
       if (all) all.addEventListener('click', () => { board.querySelector('.flavor-photos').classList.remove('collapsed'); all.parentElement.remove(); });
     }
+    reAnchor();
   }).catch(() => {});
+
+  // Links like /#gift-cards: the flavor board fills in after the page jumps, which pushes the
+  // section down (phones don't correct for that). Jump again once it's filled in, unless the
+  // visitor has already started scrolling on their own.
+  let userScrolled = false;
+  ['wheel', 'touchmove', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { userScrolled = true; }, { passive: true, once: true }));
+  function reAnchor() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const t = id && document.getElementById(id);
+    if (!t || userScrolled) return;
+    requestAnimationFrame(() => t.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  }
+  window.addEventListener('load', reAnchor);
 
   stops.then((s) => {
     document.querySelectorAll('[data-stop-count]').forEach((el) => (el.textContent = s.stops.length));
